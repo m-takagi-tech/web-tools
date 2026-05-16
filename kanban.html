@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>タスク管理カンバン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --col-backlog: #64748b;
+    --col-working: #0ea5e9;
+    --col-review:  #f59e0b;
+    --col-done:    #10b981;
+    --col-backlog-soft: #f1f5f9;
+    --col-working-soft: #e0f2fe;
+    --col-review-soft:  #fef3c7;
+    --col-done-soft:    #d1fae5;
+    --bg-grad: linear-gradient(135deg, #eef2ff 0%, #ffffff 45%, #fdf2f8 100%);
+    --text:    #0f172a;
+    --muted:   #64748b;
+    --border:  #e2e8f0;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    background: var(--bg-grad);
+    min-height: 100vh;
+  }
+
+  /* ─── Header ───────────────────────────────────────────── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: var(--shadow-md);
+  }
+  h1 {
+    font-size: 20px;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 6px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .user-chip:hover { box-shadow: var(--shadow-sm); }
+  .user-chip .avatar {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .btn {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 10px;
+    padding: 9px 16px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #fff;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 10px;
+  }
+  .btn-ghost:hover { background: rgba(15, 23, 42, 0.06); color: var(--text); }
+  .btn-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+  .btn-danger:hover { background: #fecaca; }
+
+  /* ─── Summary Bar ──────────────────────────────────────── */
+  .summary {
+    display: flex;
+    gap: 12px;
+    padding: 20px 32px 0;
+    flex-wrap: wrap;
+  }
+  .summary-card {
+    background: #fff;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    min-width: 130px;
+    flex: 1;
+    max-width: 220px;
+  }
+  .summary-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .summary-value {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .summary-card.accent-backlog .summary-value { color: var(--col-backlog); }
+  .summary-card.accent-working .summary-value { color: var(--col-working); }
+  .summary-card.accent-review  .summary-value { color: var(--col-review); }
+  .summary-card.accent-done    .summary-value { color: var(--col-done); }
+  .progress-card {
+    flex: 2;
+    max-width: none;
+  }
+  .progress-bar {
+    height: 10px;
+    background: #f1f5f9;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* ─── Board ────────────────────────────────────────────── */
+  .board {
+    display: flex;
+    gap: 16px;
+    padding: 24px 32px 60px;
+    overflow-x: auto;
+    align-items: flex-start;
+  }
+  .column {
+    flex: 1;
+    min-width: 280px;
+    max-width: 360px;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(8px);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 14px;
+    transition: background 0.2s;
+  }
+  .column.drag-over { background: rgba(99, 102, 241, 0.08); border-color: #6366f1; }
+  .column-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+  .column-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .column-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .column[data-status="backlog"] .column-dot { background: var(--col-backlog); }
+  .column[data-status="working"] .column-dot { background: var(--col-working); }
+  .column[data-status="review"]  .column-dot { background: var(--col-review); }
+  .column[data-status="done"]    .column-dot { background: var(--col-done); }
+  .count-badge {
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 40px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+    transition: transform 0.12s, box-shadow 0.12s;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: 0.4; }
+  .card-title {
+    font-weight: 600;
+    font-size: 14px;
+    margin: 0 0 6px;
+    word-break: break-word;
+  }
+  .card-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0 0 10px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .card-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .card-assignee {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    background: #f1f5f9;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+  .due-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .due-badge.due-overdue { background: #fee2e2; color: #b91c1c; }
+  .due-badge.due-today   { background: #ffedd5; color: #c2410c; }
+  .due-badge.due-soon    { background: #fef3c7; color: #92400e; }
+  .due-badge.due-normal  { background: #e0e7ff; color: #4338ca; }
+  .card-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: none;
+    gap: 2px;
+  }
+  .card:hover .card-actions { display: flex; }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: none;
+    background: rgba(255,255,255,0.9);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    transition: all 0.12s;
+  }
+  .icon-btn:hover { background: #f1f5f9; color: var(--text); }
+  .icon-btn.delete:hover { background: #fee2e2; color: #b91c1c; }
+
+  .add-card-btn {
+    width: 100%;
+    border: 1.5px dashed #cbd5e1;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 10px;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .add-card-btn:hover {
+    border-color: #6366f1;
+    color: #6366f1;
+    background: rgba(99, 102, 241, 0.04);
+  }
+
+  /* ─── Modal ────────────────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 18px;
+    padding: 24px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: var(--shadow-lg);
+    animation: modal-in 0.18s ease-out;
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .modal .modal-subtitle {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: #fff;
+    transition: border 0.15s, box-shadow 0.15s;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+  .form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 720px) {
+    header { padding: 16px 20px; }
+    .summary, .board { padding-left: 20px; padding-right: 20px; }
+    .board { flex-wrap: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">K</div>
+    <h1>タスク管理カンバン</h1>
+  </div>
+  <div class="header-right">
+    <div class="user-chip" id="userChip" title="名前を変更">
+      <div class="avatar" id="userAvatar">?</div>
+      <span id="userName">未設定</span>
+    </div>
+    <button class="btn btn-primary" id="addTaskBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      新規タスク
+    </button>
+  </div>
+</header>
+
+<section class="summary">
+  <div class="summary-card progress-card">
+    <div class="summary-label">全体の進捗</div>
+    <div class="summary-value" id="progressPercent">0%</div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+  <div class="summary-card accent-backlog">
+    <div class="summary-label">バックログ</div>
+    <div class="summary-value" id="countBacklog">0</div>
+  </div>
+  <div class="summary-card accent-working">
+    <div class="summary-label">作業中</div>
+    <div class="summary-value" id="countWorking">0</div>
+  </div>
+  <div class="summary-card accent-review">
+    <div class="summary-label">レビュー</div>
+    <div class="summary-value" id="countReview">0</div>
+  </div>
+  <div class="summary-card accent-done">
+    <div class="summary-label">完了</div>
+    <div class="summary-value" id="countDone">0</div>
+  </div>
+</section>
+
+<main class="board" id="board">
+  <div class="column" data-status="backlog">
+    <div class="column-header">
+      <div class="column-title"><span class="column-dot"></span>バックログ</div>
+      <span class="count-badge" data-count="backlog">0</span>
+    </div>
+    <div class="card-list" data-list="backlog"></div>
+    <button class="add-card-btn" data-add="backlog">+ タスクを追加</button>
+  </div>
+  <div class="column" data-status="working">
+    <div class="column-header">
+      <div class="column-title"><span class="column-dot"></span>作業中</div>
+      <span class="count-badge" data-count="working">0</span>
+    </div>
+    <div class="card-list" data-list="working"></div>
+    <button class="add-card-btn" data-add="working">+ タスクを追加</button>
+  </div>
+  <div class="column" data-status="review">
+    <div class="column-header">
+      <div class="column-title"><span class="column-dot"></span>レビュー</div>
+      <span class="count-badge" data-count="review">0</span>
+    </div>
+    <div class="card-list" data-list="review"></div>
+    <button class="add-card-btn" data-add="review">+ タスクを追加</button>
+  </div>
+  <div class="column" data-status="done">
+    <div class="column-header">
+      <div class="column-title"><span class="column-dot"></span>完了</div>
+      <span class="count-badge" data-count="done">0</span>
+    </div>
+    <div class="card-list" data-list="done"></div>
+    <button class="add-card-btn" data-add="done">+ タスクを追加</button>
+  </div>
+</main>
+
+<!-- 名前入力モーダル -->
+<div class="modal-backdrop" id="nameModal">
+  <div class="modal">
+    <h2>はじめまして 👋</h2>
+    <p class="modal-subtitle">あなたの名前を教えてください。タスクの作成者・担当者として表示されます。</p>
+    <div class="form-group">
+      <label for="nameInput">名前</label>
+      <input type="text" id="nameInput" placeholder="例: 山田 太郎" maxlength="20" autofocus />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="saveNameBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- タスク作成/編集モーダル -->
+<div class="modal-backdrop" id="taskModal">
+  <div class="modal">
+    <h2 id="taskModalTitle">新規タスク</h2>
+    <p class="modal-subtitle" id="taskModalSubtitle">タスクの内容を入力してください</p>
+    <div class="form-group">
+      <label for="taskTitle">タイトル *</label>
+      <input type="text" id="taskTitle" placeholder="例: ログイン画面の実装" maxlength="100" />
+    </div>
+    <div class="form-group">
+      <label for="taskDesc">詳細</label>
+      <textarea id="taskDesc" placeholder="任意。背景や受け入れ条件など"></textarea>
+    </div>
+    <div class="form-group">
+      <label for="taskAssignee">担当者</label>
+      <input type="text" id="taskAssignee" placeholder="担当者名(空欄なら自分)" maxlength="20" />
+    </div>
+    <div class="form-group">
+      <label for="taskDueDate">期限</label>
+      <input type="date" id="taskDueDate" />
+    </div>
+    <div class="form-group">
+      <label for="taskStatus">ステータス</label>
+      <select id="taskStatus">
+        <option value="backlog">バックログ</option>
+        <option value="working">作業中</option>
+        <option value="review">レビュー</option>
+        <option value="done">完了</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="deleteTaskBtn" style="display:none; margin-right:auto;">削除</button>
+      <button class="btn btn-ghost" id="cancelTaskBtn">キャンセル</button>
+      <button class="btn btn-primary" id="saveTaskBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'kanban.tasks.v1';
+  const NAME_KEY    = 'kanban.userName';
+  const STATUSES = ['backlog', 'working', 'review', 'done'];
+  const STATUS_LABEL = {
+    backlog: 'バックログ',
+    working: '作業中',
+    review:  'レビュー',
+    done:    '完了'
+  };
+
+  // ─── State ──────────────────────────────────────────
+  /** @type {Array<{id:string,title:string,description:string,status:string,assignee:string,order:number,createdAt:string,updatedAt:string,createdBy:string}>} */
+  let tasks = loadTasks();
+  let userName = localStorage.getItem(NAME_KEY) || '';
+  let editingTaskId = null; // null = new task
+
+  // ─── Storage ────────────────────────────────────────
+  function loadTasks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  function saveTasks() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }
+
+  // ─── Utils ──────────────────────────────────────────
+  function uid() {
+    if (crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+  }
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[c]);
+  }
+  function initial(name) {
+    const n = (name || '?').trim();
+    return n ? n.charAt(0).toUpperCase() : '?';
+  }
+  function nextOrder(status) {
+    const inCol = tasks.filter(t => t.status === status);
+    return inCol.length ? Math.max(...inCol.map(t => t.order)) + 1 : 0;
+  }
+
+  // ─── Render ─────────────────────────────────────────
+  function render() {
+    // user chip
+    document.getElementById('userName').textContent = userName || '名前を設定';
+    document.getElementById('userAvatar').textContent = initial(userName);
+
+    // counts and summary
+    const counts = { backlog: 0, working: 0, review: 0, done: 0 };
+    for (const t of tasks) counts[t.status] = (counts[t.status] || 0) + 1;
+    const total = tasks.length;
+    const pct = total === 0 ? 0 : Math.round((counts.done / total) * 100);
+
+    document.getElementById('countBacklog').textContent = counts.backlog;
+    document.getElementById('countWorking').textContent = counts.working;
+    document.getElementById('countReview').textContent  = counts.review;
+    document.getElementById('countDone').textContent    = counts.done;
+    document.getElementById('progressPercent').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    for (const status of STATUSES) {
+      const list = document.querySelector(`[data-list="${status}"]`);
+      const badge = document.querySelector(`[data-count="${status}"]`);
+      badge.textContent = counts[status];
+      const items = tasks
+        .filter(t => t.status === status)
+        .sort((a, b) => {
+          const aHas = !!a.dueDate;
+          const bHas = !!b.dueDate;
+          if (aHas && !bHas) return -1;
+          if (!aHas && bHas) return 1;
+          if (aHas && bHas && a.dueDate !== b.dueDate) {
+            return a.dueDate < b.dueDate ? -1 : 1;
+          }
+          return (a.order ?? 0) - (b.order ?? 0);
+        });
+      list.innerHTML = items.map(renderCard).join('');
+    }
+    attachCardListeners();
+  }
+
+  function renderCard(t) {
+    const desc = t.description ? `<p class="card-desc">${escapeHtml(t.description)}</p>` : '';
+    const assignee = t.assignee ? `<span class="card-assignee">👤 ${escapeHtml(t.assignee)}</span>` : '';
+    const due = dueDateInfo(t.dueDate);
+    const dueBadge = due ? `<span class="due-badge ${due.cls}" title="期限">📅 ${due.label}</span>` : '';
+    const metaLeft = (assignee || dueBadge)
+      ? `<div class="card-meta-left">${dueBadge}${assignee}</div>`
+      : '<span></span>';
+    const date = formatDate(t.updatedAt || t.createdAt);
+    return `
+      <article class="card" draggable="true" data-id="${t.id}">
+        <div class="card-actions">
+          <button class="icon-btn edit" title="編集" data-action="edit" data-id="${t.id}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="icon-btn delete" title="削除" data-action="delete" data-id="${t.id}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+        <h3 class="card-title">${escapeHtml(t.title)}</h3>
+        ${desc}
+        <div class="card-meta">
+          ${metaLeft}
+          <span title="最終更新">${date}</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function dueDateInfo(dueDate) {
+    if (!dueDate) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const due = new Date(dueDate + 'T00:00:00');
+    if (isNaN(due.getTime())) return null;
+    const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+    let cls = 'due-normal';
+    let suffix = '';
+    if (diffDays < 0)       { cls = 'due-overdue'; suffix = ` (${-diffDays}日超過)`; }
+    else if (diffDays === 0){ cls = 'due-today';   suffix = ' (今日)'; }
+    else if (diffDays <= 3) { cls = 'due-soon';    suffix = ` (あと${diffDays}日)`; }
+    const m = due.getMonth() + 1;
+    const d = due.getDate();
+    return { cls, label: `${m}/${d}${suffix}` };
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${m}/${day} ${hh}:${mm}`;
+  }
+
+  // ─── Drag & Drop ────────────────────────────────────
+  let draggingId = null;
+
+  function attachCardListeners() {
+    document.querySelectorAll('.card').forEach(el => {
+      el.addEventListener('dragstart', (e) => {
+        draggingId = el.dataset.id;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggingId);
+      });
+      el.addEventListener('dragend', () => {
+        draggingId = null;
+        el.classList.remove('dragging');
+        document.querySelectorAll('.column').forEach(c => c.classList.remove('drag-over'));
+      });
+      el.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          if (btn.dataset.action === 'edit') openTaskModal(id);
+          if (btn.dataset.action === 'delete') deleteTask(id);
+        });
+      });
+      el.addEventListener('click', () => openTaskModal(el.dataset.id));
+    });
+  }
+
+  document.querySelectorAll('.column').forEach(col => {
+    col.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      col.classList.add('drag-over');
+    });
+    col.addEventListener('dragleave', (e) => {
+      if (e.currentTarget === e.target || !col.contains(e.relatedTarget)) {
+        col.classList.remove('drag-over');
+      }
+    });
+    col.addEventListener('drop', (e) => {
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      const id = draggingId || e.dataTransfer.getData('text/plain');
+      const status = col.dataset.status;
+      if (!id) return;
+      const task = tasks.find(t => t.id === id);
+      if (!task || task.status === status) return;
+      task.status = status;
+      task.order = nextOrder(status);
+      task.updatedAt = new Date().toISOString();
+      saveTasks();
+      render();
+    });
+  });
+
+  // ─── Modal: Name ────────────────────────────────────
+  const nameModal = document.getElementById('nameModal');
+  const nameInput = document.getElementById('nameInput');
+
+  function openNameModal() {
+    nameInput.value = userName || '';
+    nameModal.classList.add('show');
+    setTimeout(() => nameInput.focus(), 50);
+  }
+  function closeNameModal() { nameModal.classList.remove('show'); }
+
+  document.getElementById('saveNameBtn').addEventListener('click', () => {
+    const v = nameInput.value.trim();
+    if (!v) { nameInput.focus(); return; }
+    userName = v;
+    localStorage.setItem(NAME_KEY, userName);
+    closeNameModal();
+    render();
+  });
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('saveNameBtn').click();
+  });
+  document.getElementById('userChip').addEventListener('click', openNameModal);
+
+  // ─── Modal: Task ────────────────────────────────────
+  const taskModal = document.getElementById('taskModal');
+  const titleInput = document.getElementById('taskTitle');
+  const descInput = document.getElementById('taskDesc');
+  const assigneeInput = document.getElementById('taskAssignee');
+  const dueDateInput = document.getElementById('taskDueDate');
+  const statusSelect = document.getElementById('taskStatus');
+  const deleteBtn = document.getElementById('deleteTaskBtn');
+
+  function openTaskModal(id, defaultStatus) {
+    editingTaskId = id || null;
+    if (id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('taskModalTitle').textContent = 'タスクを編集';
+      document.getElementById('taskModalSubtitle').textContent =
+        `作成: ${escapeHtml(t.createdBy || '?')}・${formatDate(t.createdAt)}`;
+      titleInput.value = t.title;
+      descInput.value = t.description || '';
+      assigneeInput.value = t.assignee || '';
+      dueDateInput.value = t.dueDate || '';
+      statusSelect.value = t.status;
+      deleteBtn.style.display = '';
+    } else {
+      document.getElementById('taskModalTitle').textContent = '新規タスク';
+      document.getElementById('taskModalSubtitle').textContent = 'タスクの内容を入力してください';
+      titleInput.value = '';
+      descInput.value = '';
+      assigneeInput.value = '';
+      dueDateInput.value = '';
+      statusSelect.value = defaultStatus || 'backlog';
+      deleteBtn.style.display = 'none';
+    }
+    taskModal.classList.add('show');
+    setTimeout(() => titleInput.focus(), 50);
+  }
+  function closeTaskModal() {
+    taskModal.classList.remove('show');
+    editingTaskId = null;
+  }
+
+  document.getElementById('saveTaskBtn').addEventListener('click', () => {
+    const title = titleInput.value.trim();
+    if (!title) { titleInput.focus(); return; }
+    const now = new Date().toISOString();
+    const status = statusSelect.value;
+    if (editingTaskId) {
+      const t = tasks.find(x => x.id === editingTaskId);
+      if (!t) { closeTaskModal(); return; }
+      const statusChanged = t.status !== status;
+      t.title = title;
+      t.description = descInput.value.trim();
+      t.assignee = assigneeInput.value.trim();
+      t.dueDate = dueDateInput.value || '';
+      t.status = status;
+      if (statusChanged) t.order = nextOrder(status);
+      t.updatedAt = now;
+    } else {
+      tasks.push({
+        id: uid(),
+        title,
+        description: descInput.value.trim(),
+        assignee: assigneeInput.value.trim(),
+        dueDate: dueDateInput.value || '',
+        status,
+        order: nextOrder(status),
+        createdAt: now,
+        updatedAt: now,
+        createdBy: userName || '匿名'
+      });
+    }
+    saveTasks();
+    closeTaskModal();
+    render();
+  });
+
+  document.getElementById('cancelTaskBtn').addEventListener('click', closeTaskModal);
+  deleteBtn.addEventListener('click', () => {
+    if (!editingTaskId) return;
+    if (confirm('このタスクを削除しますか?')) {
+      deleteTask(editingTaskId);
+      closeTaskModal();
+    }
+  });
+
+  function deleteTask(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    if (!confirm(`「${t.title}」を削除しますか?`)) return;
+    tasks = tasks.filter(x => x.id !== id);
+    saveTasks();
+    render();
+  }
+
+  // Close modals on backdrop click / Esc
+  [nameModal, taskModal].forEach(m => {
+    m.addEventListener('click', (e) => {
+      if (e.target === m) {
+        if (m === nameModal && !userName) return; // 初回は閉じさせない
+        m.classList.remove('show');
+      }
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (taskModal.classList.contains('show')) closeTaskModal();
+      if (nameModal.classList.contains('show') && userName) closeNameModal();
+    }
+  });
+
+  // ─── Buttons ────────────────────────────────────────
+  document.getElementById('addTaskBtn').addEventListener('click', () => openTaskModal(null, 'backlog'));
+  document.querySelectorAll('.add-card-btn').forEach(btn => {
+    btn.addEventListener('click', () => openTaskModal(null, btn.dataset.add));
+  });
+
+  // ─── Init ───────────────────────────────────────────
+  if (!userName) {
+    openNameModal();
+  }
+  render();
+})();
+</script>
+</body>
+</html>

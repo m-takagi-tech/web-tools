@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>シンプルタイマー</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+  }
+  .container {
+    background: white;
+    padding: 40px 60px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 20px;
+    color: #333;
+  }
+  #display {
+    font-size: 72px;
+    font-weight: bold;
+    color: #333;
+    font-variant-numeric: tabular-nums;
+    margin: 20px 0;
+  }
+  .inputs {
+    margin-bottom: 20px;
+  }
+  .inputs input {
+    width: 60px;
+    padding: 8px;
+    font-size: 18px;
+    text-align: center;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+  }
+  .buttons button {
+    padding: 10px 24px;
+    margin: 0 6px;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+    transition: opacity 0.2s;
+  }
+  .buttons button:hover { opacity: 0.85; }
+  #startBtn { background: #4caf50; }
+  #pauseBtn { background: #ff9800; }
+  #resetBtn { background: #f44336; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>シンプルタイマー</h1>
+  <div class="inputs">
+    <input type="number" id="minutes" min="0" max="99" value="1"> 分
+    <input type="number" id="seconds" min="0" max="59" value="0"> 秒
+  </div>
+  <div id="display">01:00</div>
+  <div class="buttons">
+    <button id="startBtn">スタート</button>
+    <button id="pauseBtn">一時停止</button>
+    <button id="resetBtn">リセット</button>
+  </div>
+</div>
+
+<script>
+  const minutesInput = document.getElementById('minutes');
+  const secondsInput = document.getElementById('seconds');
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  let remaining = 60;
+  let timerId = null;
+  let running = false;
+
+  function format(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function updateDisplay() {
+    display.textContent = format(remaining);
+  }
+
+  function loadFromInputs() {
+    const m = parseInt(minutesInput.value, 10) || 0;
+    const s = parseInt(secondsInput.value, 10) || 0;
+    remaining = m * 60 + s;
+    updateDisplay();
+  }
+
+  minutesInput.addEventListener('input', () => { if (!running) loadFromInputs(); });
+  secondsInput.addEventListener('input', () => { if (!running) loadFromInputs(); });
+
+  startBtn.addEventListener('click', () => {
+    if (running) return;
+    if (remaining <= 0) loadFromInputs();
+    if (remaining <= 0) return;
+    running = true;
+    timerId = setInterval(() => {
+      remaining--;
+      updateDisplay();
+      if (remaining <= 0) {
+        clearInterval(timerId);
+        running = false;
+        alert('時間になりました!');
+      }
+    }, 1000);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+      running = false;
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    clearInterval(timerId);
+    timerId = null;
+    running = false;
+    loadFromInputs();
+  });
+
+  loadFromInputs();
+</script>
+</body>
+</html>
